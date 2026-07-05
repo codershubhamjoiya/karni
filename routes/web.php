@@ -5,11 +5,14 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\VendorController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\OrderController;
 use Illuminate\Support\Facades\Auth;
 
 Route::get('/', function () {
     return view('home');
-});
+})->name('home');
 
 Route::resource('user', UserController::class)->only(['create', 'store']);
 
@@ -47,6 +50,30 @@ Route::middleware('auth')->group(function () {
 
             return view('customer.products', compact('products'));
         })->name('customer.products');
+    });
+
+    // Cart routes
+    Route::middleware('role:customer')->group(function () {
+        Route::get('/cart', [CartController::class, 'index'])->name('customer.cart');
+        Route::post('/cart/add', [CartController::class, 'addToCart'])->name('cart.add');
+        Route::post('/cart/item/{cartItem}/update', [CartController::class, 'updateQuantity'])->name('cart.update');
+        Route::delete('/cart/item/{cartItem}', [CartController::class, 'removeFromCart'])->name('cart.remove');
+        Route::post('/cart/clear', [CartController::class, 'clear'])->name('cart.clear');
+
+        // Checkout routes
+        Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+        Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+
+        // Customer orders
+        Route::get('/orders', [OrderController::class, 'customerIndex'])->name('customer.orders.index');
+        Route::get('/orders/{order}', [OrderController::class, 'customerShow'])->name('customer.orders.show');
+    });
+
+    // Vendor orders
+    Route::middleware('role:vendor,admin')->group(function () {
+        Route::get('/vendor/orders', [OrderController::class, 'vendorIndex'])->name('vendor.orders.index');
+        Route::get('/vendor/orders/{order}', [OrderController::class, 'vendorShow'])->name('vendor.orders.show');
+        Route::post('/vendor/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('vendor.orders.update-status');
     });
 
     Route::middleware('role:vendor,admin')->group(function () {

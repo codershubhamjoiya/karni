@@ -1,25 +1,50 @@
-@include('layouts.header')
+@extends('layouts.app')
 
-<div style="max-width: 600px; margin: 30px auto; padding: 25px; border: 1px solid #ddd; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); background: #fff;">
-    <h2 style="margin-top: 0; color: #333;">My Profile</h2>
+@section('title', 'My Profile - Karni')
 
-    <div style="margin-bottom: 12px;">
-        <strong>Name:</strong> {{ $user->name }}
-    </div>
-    <div style="margin-bottom: 12px;">
-        <strong>Email:</strong> {{ $user->email }}
-    </div>
-    <div style="margin-bottom: 12px;">
-        <strong>Phone:</strong> {{ $user->phone }}
-    </div>
-    <div style="margin-bottom: 20px;">
-        <strong>Role:</strong> {{ ucfirst($user->role) }}
-    </div>
+@section('content')
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">My Profile</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="text-muted small">Name</label>
+                        <p class="mb-0">{{ $user->name }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Email</label>
+                        <p class="mb-0">{{ $user->email }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Phone</label>
+                        <p class="mb-0">{{ $user->phone }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Role</label>
+                        <p class="mb-0">
+                            <span class="badge bg-info">{{ ucfirst($user->role) }}</span>
+                        </p>
+                    </div>
 
-    <form action="{{ route('logout') }}" method="POST">
-        @csrf
-        <button type="submit" style="padding: 10px 16px; background: #dc3545; color: white; border: none; border-radius: 6px; cursor: pointer;">
-            Logout
-        </button>
-    </form>
+                    @if($user->role === 'customer' && $user->wallet_balance)
+                        <div class="mb-3">
+                            <label class="text-muted small">Wallet Balance</label>
+                            <p class="mb-0"><strong>₹{{ number_format($user->wallet_balance, 2) }}</strong></p>
+                        </div>
+                    @endif
+
+                    <hr>
+                    <a href="{{ route('customer.products') }}" class="btn btn-primary mb-2 w-100">
+                        <i class="fas fa-shopping-bag"></i> Continue Shopping
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+@endsection
+

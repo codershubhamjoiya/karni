@@ -18,11 +18,13 @@ class ProductController extends Controller
             $products = Product::with('category')
                 ->where('vendor_id', auth()->id())
                 ->get();
+
+            return view('vendor.products.index', compact('products'));
         } else {
             $products = Product::with('category')->get();
-        }
 
-        return view('product.index', compact('products'));
+            return view('product.index', compact('products'));
+        }
     }
 
     /**
@@ -32,7 +34,11 @@ class ProductController extends Controller
     {
         $categories = Category::where('status', true)->get();
 
-        return view('product.create', compact('categories'));
+        if (request()->routeIs('vendor.products.create')) {
+            return view('vendor.products.create', compact('categories'));
+        } else {
+            return view('product.create', compact('categories'));
+        }
     }
 
     /**
@@ -88,7 +94,7 @@ class ProductController extends Controller
 
         $categories = Category::where('status', true)->get();
 
-        return view('product.edit', compact('product', 'categories'));
+        return view('vendor.products.edit', compact('product', 'categories'));
     }
 
     /**

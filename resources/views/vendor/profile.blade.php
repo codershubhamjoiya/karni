@@ -1,53 +1,106 @@
-@include('layouts.header')
+@extends('layouts.app')
 
-<div style="padding: 20px; max-width: 800px;">
-    <h2>Manage Profile</h2>
-    <p>Complete and update your seller shop profile.</p>
+@section('title', 'Vendor Profile - Karni')
 
-    @if(session('success'))
-        <p style="color: green">{{ session('success') }}</p>
-    @endif
+@section('content')
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <h1 class="mb-4">Manage Your Profile</h1>
+            <p class="text-muted">Complete and update your seller shop profile.</p>
 
-    <div style="margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9;">
-        <strong>Profile Setup</strong>
-        <p>Fill in your shop details, logo, and payout information.</p>
-        <p><strong>Wallet Balance:</strong> {{ number_format(auth()->user()->wallet_balance ?? 0, 2) }}</p>
-        <p><strong>Total Earnings:</strong> {{ number_format($profile->total_earnings ?? 0, 2) }}</p>
-        <p><strong>Total Paid:</strong> {{ number_format($profile->total_paid ?? 0, 2) }}</p>
+            @if(session('success'))
+                <div class="alert alert-success alert-dismissible fade show">
+                    {{ session('success') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            @endif
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Profile Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <p class="text-muted small">Wallet Balance</p>
+                            <h5>₹{{ number_format(auth()->user()->wallet_balance ?? 0, 2) }}</h5>
+                        </div>
+                        <div class="col-md-4">
+                            <p class="text-muted small">Total Earnings</p>
+                            <h5>₹{{ number_format($profile->total_earnings ?? 0, 2) }}</h5>
+                        </div>
+                        <div class="col-md-4">
+                            <p class="text-muted small">Total Paid</p>
+                            <h5>₹{{ number_format($profile->total_paid ?? 0, 2) }}</h5>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Shop Details</h5>
+                </div>
+                <div class="card-body">
+                    <form action="{{ route('vendor.profile.store') }}" method="POST" enctype="multipart/form-data">
+                        @csrf
+
+                        <div class="mb-3">
+                            <label for="shop_name" class="form-label">Shop Name</label>
+                            <input type="text" class="form-control @error('shop_name') is-invalid @enderror" 
+                                   id="shop_name" name="shop_name" value="{{ old('shop_name', $profile->shop_name ?? '') }}">
+                            @error('shop_name')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="shop_description" class="form-label">Shop Description</label>
+                            <textarea class="form-control @error('shop_description') is-invalid @enderror" 
+                                      id="shop_description" name="shop_description" rows="4">{{ old('shop_description', $profile->shop_description ?? '') }}</textarea>
+                            @error('shop_description')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="logo" class="form-label">Shop Logo</label>
+                            <input type="file" class="form-control @error('logo') is-invalid @enderror" 
+                                   id="logo" name="logo" accept="image/*">
+                            @error('logo')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                        </div>
+
+                        <hr>
+
+                        <h6>Payment Information</h6>
+
+                        <div class="mb-3">
+                            <label for="bank_account" class="form-label">Bank Account Number</label>
+                            <input type="text" class="form-control @error('bank_account') is-invalid @enderror" 
+                                   id="bank_account" name="bank_account" value="{{ old('bank_account', $profile->bank_account ?? '') }}">
+                            @error('bank_account')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="upi_id" class="form-label">UPI ID</label>
+                            <input type="text" class="form-control @error('upi_id') is-invalid @enderror" 
+                                   id="upi_id" name="upi_id" value="{{ old('upi_id', $profile->upi_id ?? '') }}" placeholder="example@upi">
+                            @error('upi_id')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="commission_rate" class="form-label">Commission Rate (%)</label>
+                            <input type="number" step="0.01" min="0" max="100" 
+                                   class="form-control @error('commission_rate') is-invalid @enderror" 
+                                   id="commission_rate" name="commission_rate" value="{{ old('commission_rate', $profile->commission_rate ?? '') }}">
+                            @error('commission_rate')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-save"></i> Save Profile
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
-
-    <form action="{{ route('vendor.profile.store') }}" method="POST" enctype="multipart/form-data">
-        @csrf
-
-        <label>Shop Name</label><br>
-        <input type="text" name="shop_name" value="{{ old('shop_name', $profile->shop_name ?? '') }}" style="width: 100%; padding: 8px; margin-top: 5px;">
-        <br><br>
-
-        <label>Shop Description</label><br>
-        <textarea name="shop_description" style="width: 100%; padding: 8px; min-height: 100px; margin-top: 5px;">{{ old('shop_description', $profile->shop_description ?? '') }}</textarea>
-        <br><br>
-
-        <label>Logo</label><br>
-        <input type="file" name="logo" style="margin-top: 5px;">
-        <br><br>
-
-        <label>Bank Account</label><br>
-        <input type="text" name="bank_account" value="{{ old('bank_account', $profile->bank_account ?? '') }}" style="width: 100%; padding: 8px; margin-top: 5px;">
-        <br><br>
-
-        <label>UPI ID</label><br>
-        <input type="text" name="upi_id" value="{{ old('upi_id', $profile->upi_id ?? '') }}" style="width: 100%; padding: 8px; margin-top: 5px;">
-        <br><br>
-
-        <label>Commission Rate (%)</label><br>
-        <input type="number" step="0.01" min="0" max="100" name="commission_rate" value="{{ old('commission_rate', $profile->commission_rate ?? '') }}" style="width: 100%; padding: 8px; margin-top: 5px;">
-        <br><br>
-
-        <button type="submit">Save Profile</button>
-    </form>
-
-    <form action="{{ route('logout') }}" method="POST" style="margin-top: 20px;">
-        @csrf
-        <button type="submit">Logout</button>
-    </form>
 </div>
+@endsection
+
