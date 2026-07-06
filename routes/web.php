@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
@@ -8,7 +10,7 @@ use App\Http\Controllers\VendorController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderController;
-use Illuminate\Support\Facades\Auth;
+use App\Models\Category;
 
 Route::get('/', function () {
     return view('home');
@@ -26,7 +28,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:customer,vendor,admin')->group(function () {
         Route::resource('category', CategoryController::class);
-        Route::resource('product', ProductController::class)->only(['index']);
+        Route::resource('product', ProductController::class)->only(['index', 'show']);
 
         Route::get('/vendor/products/view', function () {
             $products = \App\Models\Product::with('category')
@@ -42,13 +44,35 @@ Route::middleware('auth')->group(function () {
             return view('customer.profile', compact('user'));
         })->name('customer.profile');
 
-        Route::get('/customer/products', function () {
+        Route::get('/customer/products', function (Request $request) {
+            $categories = Category::where('status', true)->get();
+
             $products = \App\Models\Product::with('category')
                 ->where('status', true)
-                ->where('stock', '>', 0)
-                ->get();
+                ->where('stock', '>', 0);
 
-            return view('customer.products', compact('products'));
+            if ($request->filled('search')) {
+                $products->where(function ($query) use ($request) {
+                    $query->where('name', 'like', '%' . $request->search . '%')
+                          ->orWhere('description', 'like', '%' . $request->search . '%');
+                });
+            }
+
+            if ($request->filled('category_id')) {
+                $products->where('category_id', $request->category_id);
+            }
+
+            if ($request->filled('min_price')) {
+                $products->where('price', '>=', $request->min_price);
+            }
+
+            if ($request->filled('max_price')) {
+                $products->where('price', '<=', $request->max_price);
+            }
+
+            $products = $products->get();
+
+            return view('customer.products', compact('products', 'categories'));
         })->name('customer.products');
     });
 

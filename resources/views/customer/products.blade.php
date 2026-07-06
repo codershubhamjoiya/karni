@@ -13,6 +13,40 @@
         </div>
     </div>
 
+    <div class="row mb-4">
+        <div class="col-12">
+            <form action="{{ route('customer.products') }}" method="GET" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label for="search" class="form-label">Search</label>
+                    <input type="text" id="search" name="search" class="form-control" value="{{ request('search') }}" placeholder="Search products...">
+                </div>
+                <div class="col-md-3">
+                    <label for="category_id" class="form-label">Category</label>
+                    <select id="category_id" name="category_id" class="form-select">
+                        <option value="">All Categories</option>
+                        @foreach($categories as $category)
+                            <option value="{{ $category->id }}" {{ request('category_id') == $category->id ? 'selected' : '' }}>{{ $category->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="min_price" class="form-label">Min Price</label>
+                    <input type="number" id="min_price" name="min_price" class="form-control" value="{{ request('min_price') }}" min="0" step="0.01">
+                </div>
+                <div class="col-md-2">
+                    <label for="max_price" class="form-label">Max Price</label>
+                    <input type="number" id="max_price" name="max_price" class="form-control" value="{{ request('max_price') }}" min="0" step="0.01">
+                </div>
+                <div class="col-md-1 d-grid">
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                </div>
+                <div class="col-12 mt-2">
+                    <a href="{{ route('customer.products') }}" class="text-decoration-none">Clear filters</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show">
             {{ session('success') }}
@@ -60,6 +94,9 @@
                             </div>
                         </div>
                         <div class="card-footer bg-light">
+                            <a href="{{ route('product.show', $product) }}" class="btn btn-sm btn-outline-secondary w-100 mb-2">
+                                <i class="fas fa-eye"></i> View Details
+                            </a>
                             @if($product->stock > 0)
                                 <form action="{{ route('cart.add') }}" method="POST">
                                     @csrf

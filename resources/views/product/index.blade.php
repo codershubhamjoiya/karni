@@ -44,13 +44,16 @@
                             <small class="text-muted">Vendor: {{ $product->vendor->name ?? 'N/A' }}</small>
                         </div>
                     </div>
-                    @if(auth()->check() && auth()->user()->role === 'vendor' && auth()->id() === $product->vendor_id)
                     <div class="card-footer bg-light">
+                        <a href="{{ route('product.show', $product) }}" class="btn btn-sm btn-outline-secondary w-100 mb-2">
+                            <i class="fas fa-eye"></i> View Details
+                        </a>
+                        @if(auth()->check() && auth()->user()->role === 'vendor' && auth()->id() === $product->vendor_id)
                         <a href="{{ route('vendor.products.edit', $product) }}" class="btn btn-sm btn-outline-primary w-100">
                             <i class="fas fa-edit"></i> Edit
                         </a>
+                        @endif
                     </div>
-                    @endif
                 </div>
             </div>
         @empty

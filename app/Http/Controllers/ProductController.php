@@ -80,7 +80,9 @@ class ProductController extends Controller
      */
     public function show(Product $product)
     {
-        //
+        $product->load(['category', 'vendor']);
+
+        return view('product.show', compact('product'));
     }
 
     /**
