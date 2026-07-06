@@ -7,11 +7,28 @@
             <h1>Order Details - #{{ $order->id }}</h1>
         </div>
         <div class="col-md-4 text-end">
-            <a href="{{ route('customer.orders.index') }}" class="btn btn-outline-primary">
-                <i class="fas fa-arrow-left"></i> Back to Orders
-            </a>
+            <div class="d-flex justify-content-end gap-2">
+                @if(in_array($order->status, ['pending', 'confirmed']))
+                    <form action="{{ route('customer.orders.cancel', $order) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel this order?');">
+                        @csrf
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-times-circle"></i> Cancel Order
+                        </button>
+                    </form>
+                @endif
+                <a href="{{ route('customer.orders.index') }}" class="btn btn-outline-primary">
+                    <i class="fas fa-arrow-left"></i> Back to Orders
+                </a>
+            </div>
         </div>
     </div>
+
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show">
+            {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
 
     <div class="row">
         <div class="col-md-8">

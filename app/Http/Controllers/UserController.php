@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -102,83 +104,128 @@ class UserController extends Controller
         return view('/login');
     }
 
-    public function checkLogin(Request $request){
-          
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required'
+    public function checkLogin(Request $request)
+    {
+        $payload = $request->validate([
+            'phone' => 'required|numeric|digits:10',
         ]);
 
-        if (Auth::attempt($credentials)) {
-            $request->session()->regenerate();
+        $user = User::where('phone', $payload['phone'])->first();
 
-            $user = Auth::user();
-
-            if ($user->role === 'admin') {
-                return redirect()->route('user.index');
-            }
-
-            if (in_array($user->role, ['seller', 'vendor'], true)) {
-                return redirect()->route('vendor.dashboard');
-            }
-
-            return redirect()->route('customer.products');
+        if (! $user) {
+            return back()->withErrors([
+                'phone' => 'No account found with this phone number. Please register first.',
+            ])->withInput();
         }
 
-        $email = $credentials['email'];
-        $password = $credentials['password'];
+        $otp = random_int(1000, 9999);
+        $expiresAt = now()->addMinutes(10);
 
-        if (filter_var($email, FILTER_VALIDATE_EMAIL) && $password === 'password123') {
-            $role = 'customer';
+        session([
+            'otp_login' => [
+                'user_id' => $user->id,
+                'phone' => $user->phone,
+                'otp' => (string) $otp,
+                'expires_at' => $expiresAt->timestamp,
+            ],
+        ]);
 
-            if (str_contains($email, 'admin')) {
-                $role = 'admin';
-            } elseif (str_contains($email, 'vendor') || str_contains($email, 'seller')) {
-                $role = 'vendor';
-            }
+        $missingConfig = [];
 
-            try {
-                $user = User::where('email', $email)->first();
+        if (! config('services.twilio.sid')) {
+            $missingConfig[] = 'TWILIO_ACCOUNT_SID';
+        }
+        if (! config('services.twilio.token')) {
+            $missingConfig[] = 'TWILIO_AUTH_TOKEN';
+        }
+        if (! config('services.twilio.from')) {
+            $missingConfig[] = 'TWILIO_FROM_NUMBER';
+        }
 
-                if (! $user) {
-                    $user = User::create([
-                        'name' => ucfirst(str_replace(['.', '@', '_', '-'], ' ', explode('@', $email)[0])),
-                        'email' => $email,
-                        'phone' => $this->generateUniquePhone(),
-                        'role' => $role,
-                        'password' => Hash::make($password),
-                    ]);
-                } elseif (! Hash::check($password, $user->password)) {
-                    $user->password = Hash::make($password);
-                    $user->save();
-                }
-            } catch (\Throwable $e) {
-                $user = new User([
-                    'name' => ucfirst(str_replace(['.', '@', '_', '-'], ' ', explode('@', $email)[0])),
-                    'email' => $email,
-                    'phone' => $this->generateUniquePhone(),
-                    'role' => $role,
-                    'password' => Hash::make($password),
+        if (! empty($missingConfig)) {
+            return back()->withErrors(['phone' => 'SMS provider is not configured. Please set ' . implode(', ', $missingConfig) . ' in .env.']);
+        }
+
+        $toPhone = $user->phone;
+        if (preg_match('/^[0-9]{10}$/', $toPhone)) {
+            $toPhone = '+91' . $toPhone;
+        }
+
+        try {
+            $response = Http::withBasicAuth(config('services.twilio.sid'), config('services.twilio.token'))
+                ->asForm()
+                ->post("https://api.twilio.com/2010-04-01/Accounts/" . config('services.twilio.sid') . "/Messages.json", [
+                    'From' => config('services.twilio.from'),
+                    'To' => $toPhone,
+                    'Body' => "Your Karni login OTP is: {$otp}. It is valid for 10 minutes.",
                 ]);
+
+            if (! $response->successful()) {
+                Log::error('Twilio OTP failed', [
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                    'phone' => $toPhone,
+                ]);
+
+                return back()->withErrors(['phone' => 'Failed to send OTP. Please check your Twilio configuration and phone number.']);
             }
-
-            Auth::login($user, true);
-            $request->session()->regenerate();
-
-            if ($user->role === 'admin') {
-                return redirect()->route('user.index');
-            }
-
-            if (in_array($user->role, ['seller', 'vendor'], true)) {
-                return redirect()->route('vendor.dashboard');
-            }
-
-            return redirect()->route('customer.products');
+        } catch (\Throwable $e) {
+            Log::error('Twilio OTP exception', ['message' => $e->getMessage(), 'phone' => $toPhone]);
+            return back()->withErrors(['phone' => 'Failed to send OTP. Please check your Twilio configuration and phone number.']);
         }
 
-        return back()->withErrors([
-            'email' => 'Invalid Username and password'
+        return redirect()->route('login.verify');
+    }
+
+    public function verifyForm()
+    {
+        if (! session('otp_login')) {
+            return redirect()->route('login')->withErrors(['email' => 'Please enter your email and phone number first.']);
+        }
+
+        return view('login-verify');
+    }
+
+    public function verifyOtp(Request $request)
+    {
+        $request->validate([
+            'otp' => 'required|digits:4',
         ]);
+
+        $otpData = session('otp_login');
+
+        if (! $otpData) {
+            return redirect()->route('login')->withErrors(['email' => 'OTP session expired. Please request a new code.']);
+        }
+
+        if (now()->timestamp > $otpData['expires_at']) {
+            session()->forget('otp_login');
+            return redirect()->route('login')->withErrors(['email' => 'OTP has expired. Please request a new code.']);
+        }
+
+        if ($request->otp !== $otpData['otp']) {
+            return back()->withErrors(['otp' => 'The OTP is invalid.'])->withInput();
+        }
+
+        $user = User::find($otpData['user_id']);
+        if (! $user) {
+            session()->forget('otp_login');
+            return redirect()->route('login')->withErrors(['email' => 'User not found. Please try again.']);
+        }
+
+        Auth::login($user, true);
+        $request->session()->regenerate();
+        session()->forget('otp_login');
+
+        if ($user->role === 'admin') {
+            return redirect()->route('user.index');
+        }
+
+        if (in_array($user->role, ['seller', 'vendor'], true)) {
+            return redirect()->route('vendor.dashboard');
+        }
+
+        return redirect()->route('customer.products');
     }
 
     private function generateUniquePhone(): string

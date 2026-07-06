@@ -20,6 +20,8 @@ Route::resource('user', UserController::class)->only(['create', 'store']);
 
 Route::get('/login', [UserController::class, 'login'])->name('login');
 Route::post('/login', [UserController::class, 'checkLogin'])->name('login.check');
+Route::get('/login/verify', [UserController::class, 'verifyForm'])->name('login.verify');
+Route::post('/login/verify', [UserController::class, 'verifyOtp'])->name('login.verify.post');
 
 Route::middleware('auth')->group(function () {
     Route::get('/users', [UserController::class, 'index'])->name('user.index');
@@ -87,10 +89,13 @@ Route::middleware('auth')->group(function () {
         // Checkout routes
         Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
         Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+        Route::get('/checkout/confirmation/{order}', [CheckoutController::class, 'confirmation'])
+            ->name('checkout.confirmation');
 
         // Customer orders
         Route::get('/orders', [OrderController::class, 'customerIndex'])->name('customer.orders.index');
         Route::get('/orders/{order}', [OrderController::class, 'customerShow'])->name('customer.orders.show');
+        Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('customer.orders.cancel');
     });
 
     // Vendor orders

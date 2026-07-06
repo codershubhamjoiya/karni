@@ -35,6 +35,28 @@ class OrderController extends Controller
     }
 
     /**
+     * Cancel customer order
+     */
+    public function cancel(Order $order)
+    {
+        if ($order->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        if (!in_array($order->status, ['pending', 'confirmed'])) {
+            return redirect()->back()->with('error', 'Order cannot be cancelled at this stage.');
+        }
+
+        foreach ($order->items as $item) {
+            $item->product->increment('stock', $item->quantity);
+        }
+
+        $order->update(['status' => 'cancelled']);
+
+        return redirect()->route('customer.orders.show', $order)->with('success', 'Order cancelled successfully.');
+    }
+
+    /**
      * Display vendor's orders
      */
     public function vendorIndex()

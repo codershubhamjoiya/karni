@@ -72,9 +72,23 @@ class CheckoutController extends Controller
             $item->product->decrement('stock', $item->quantity);
         }
 
-        // Clear cart
+            // Clear cart
         $cart->items()->delete();
 
-        return redirect()->route('customer.orders.index')->with('success', 'Order placed successfully! Order ID: #' . $order->id);
+        return redirect()->route('checkout.confirmation', $order)->with('success', 'Order placed successfully!');
+    }
+
+    /**
+     * Show order confirmation page
+     */
+    public function confirmation(Order $order)
+    {
+        if ($order->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $items = $order->items;
+
+        return view('customer.order-confirmation', compact('order', 'items'));
     }
 }
